@@ -38,4 +38,12 @@ Open http://localhost:8787 in two browser windows, one of them private. Host a r
 
 ## Put it online
 
-`npm run deploy` publishes to Cloudflare's free plan from a computer that is signed in with `npx wrangler login`. Never commit passwords, keys or the Android signing key.
+Cloudflare can publish every change on GitHub by itself, so no keys need to be shared. In the Cloudflare dashboard, open **Workers & Pages**, choose **Create application**, then **GitHub**, and pick this repository. Use:
+
+| Setting | Value |
+| --- | --- |
+| Name | `plot-twist` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+Never commit passwords, keys or the Android signing key.

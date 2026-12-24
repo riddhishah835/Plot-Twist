@@ -12,7 +12,7 @@ export async function startServer(port: number, vars: Record<string, string>) {
     'npx',
     ['wrangler', 'dev', '--port', String(port), '--inspector-port', '0', '--persist-to', data,
       ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])],
-    { cwd: new URL('..', import.meta.url), detached: true, stdio: 'pipe', env: { ...process.env, CI: '1' } },
+    { cwd: new URL('../..', import.meta.url), detached: true, stdio: 'pipe', env: { ...process.env, CI: '1' } },
   );
   let log = '';
   child.stdout?.on('data', (d) => (log += d));

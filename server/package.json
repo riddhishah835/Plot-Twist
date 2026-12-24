@@ -1,5 +1,4 @@
 {
   "name": "@plot-twist/server", "private": true, "type": "module", "version": "0.1.0",
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
   "dependencies": { "@plot-twist/shared": "*" }
 }
