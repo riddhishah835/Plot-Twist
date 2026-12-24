@@ -21,6 +21,8 @@
     // How long an empty room is kept before its code is freed.
     "EMPTY_ROOM_MS": "600000",
     // Phones ping every 15 seconds. One that is silent this long has lost its connection.
-    "SILENT_PHONE_MS": "40000"
+    "SILENT_PHONE_MS": "40000",
+    // 1 is normal speed. Tests use more so a cup takes seconds.
+    "GAME_SPEED": "1"
   }
 }

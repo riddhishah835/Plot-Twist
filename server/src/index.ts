@@ -11,6 +11,7 @@ export interface Env {
   HOST_GRACE_MS: string;
   EMPTY_ROOM_MS: string;
   SILENT_PHONE_MS: string;
+  GAME_SPEED: string;
 }
 
 export default {

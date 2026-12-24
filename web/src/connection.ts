@@ -1,10 +1,11 @@
-import { CLOSE, type ClientMessage, type JoinProblem, type RoomView, type ServerMessage } from '@plot-twist/shared';
+import { CLOSE, type ClientMessage, type GameView, type JoinProblem, type RoomView, type ServerMessage } from '@plot-twist/shared';
 import { liveUrl } from './site.ts';
 
 export type Ending = 'left' | 'elsewhere' | 'removed' | 'no-room' | 'closed' | 'slow-down' | 'error';
 
 export interface Handlers {
   onRoom(room: RoomView): void;
+  onGame(game: GameView | null): void;
   onWelcome(id: string, token: string): void;
   onRefused(reason: JoinProblem): void;
   onEnd(why: Ending): void;
@@ -113,6 +114,9 @@ export class RoomConnection {
         break;
       case 'room':
         this.#on.onRoom(message.room);
+        break;
+      case 'game':
+        this.#on.onGame(message.game);
         break;
       case 'refused':
         this.stop();

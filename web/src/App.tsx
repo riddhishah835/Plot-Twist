@@ -1,4 +1,4 @@
-import { parseRoomCode, type JoinProblem, type RoomView } from '@plot-twist/shared';
+import { parseRoomCode, type GameView, type JoinProblem, type RoomView } from '@plot-twist/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomConnection, type Ending } from './connection.ts';
 import { memory } from './memory.ts';
@@ -30,6 +30,7 @@ export function App() {
   const [code, setCode] = useState(codeInAddress() ?? '');
   const [notice, setNotice] = useState('');
   const [room, setRoom] = useState<RoomView | null>(null);
+  const [game, setGame] = useState<GameView | null>(null);
   const [me, setMe] = useState('');
   const [online, setOnline] = useState(true);
   const connection = useRef<RoomConnection | null>(null);
@@ -38,6 +39,7 @@ export function App() {
     connection.current?.stop();
     connection.current = null;
     setRoom(null);
+    setGame(null);
     setNotice(message);
     setScreen('home');
   }, []);
@@ -58,6 +60,7 @@ export function App() {
         setRoom(next);
         setScreen('room');
       },
+      onGame: setGame,
       onRefused(reason) {
         // A saved seat from an older room with the same word: just ask for a name as usual.
         if (reason === 'need-name') memory.forgetSeat();
@@ -96,7 +99,7 @@ export function App() {
     return (
       <>
         {!online && <p className="offline" role="status">Reconnecting. Your seat is saved.</p>}
-        {room.phase === 'lobby' ? <Lobby {...props} /> : <Game {...props} now={() => live.now()} />}
+        {room.phase === 'lobby' || !game ? <Lobby {...props} /> : <Game {...props} game={game} now={() => live.now()} />}
       </>
     );
   }

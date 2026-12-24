@@ -1,6 +1,6 @@
 import { CLOSE } from '@plot-twist/shared';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { createRoom, Phone, sleep, startServer, until } from './live.ts';
+import { createRoom, Phone, playAlong, sleep, startServer, until } from './live.ts';
 
 let server: Awaited<ReturnType<typeof startServer>>;
 let visitors = 0;
@@ -9,7 +9,7 @@ const open = (cup = 5) => createRoom(server.url, cup, `10.0.0.${++visitors}`);
 const join = (code: string, who: { name?: string; token?: string }) => Phone.join(server.url, code, who);
 
 beforeAll(async () => {
-  server = await startServer(8799, { HOST_GRACE_MS: '1200', EMPTY_ROOM_MS: '1500', SILENT_PHONE_MS: '2000' });
+  server = await startServer(8799, { HOST_GRACE_MS: '1200', EMPTY_ROOM_MS: '1500', SILENT_PHONE_MS: '2000', GAME_SPEED: '20' });
 });
 afterAll(() => server?.stop());
 
@@ -122,21 +122,59 @@ it('notices a phone that lost signal without saying goodbye', async () => {
   expect(host.room?.players[0]?.online).toBe(true);
 });
 
-it('starts for everyone at one moment, and late joiners watch', async () => {
+it('needs three players, starts for everyone at one moment, and late joiners watch', async () => {
   const { code, token } = await open();
   const host = await join(code, { name: 'Zoya', token });
+  const friend = await join(code, { name: 'Kabir' });
   host.send({ t: 'start' });
   await sleep(150);
   expect(host.room?.phase).toBe('lobby');
-  const friend = await join(code, { name: 'Kabir' });
+  await join(code, { name: 'Meera' });
   host.send({ t: 'start' });
-  await until(() => host.room?.phase === 'game' && friend.room?.phase === 'game');
-  expect(friend.room?.startsAt).toBe(host.room?.startsAt);
+  await until(() => host.game?.at === 'intro' && friend.game?.at === 'intro');
+  expect(friend.game?.endsAt).toBe(host.game?.endsAt);
+  await until(() => host.game?.at === 'answer');
   const late = await join(code, { name: 'Late' });
-  expect(late.room?.players.map((p) => p.watching)).toEqual([false, false, true]);
+  expect(late.room?.players.map((p) => p.watching)).toEqual([false, false, false, true]);
+  await until(() => late.game?.at === 'waiting');
   host.send({ t: 'lobby' });
-  await until(() => late.room?.phase === 'lobby');
-  expect(late.room?.players[2]?.watching).toBe(false);
+  await until(() => late.room?.phase === 'lobby' && late.game === null);
+  expect(late.room?.players[3]?.watching).toBe(false);
+});
+
+it('plays a whole cup, with a player dropping out and one joining halfway', async () => {
+  const { code, token } = await open(3);
+  const host = await join(code, { name: 'Zoya', token });
+  const guests = await Promise.all(['Kabir', 'Meera', 'Farah', 'Dev', 'Tara', 'Nikhil'].map((name) => join(code, { name })));
+  const seen = new Set<string>();
+  for (const phone of [host, ...guests]) playAlong(phone);
+  const hostPlays = host.onGame!;
+  host.onGame = (game) => { seen.add(game.at); hostPlays(game); };
+  host.send({ t: 'start' });
+  await until(() => host.game?.at === 'argue');
+  const dropped = guests.pop()!;
+  dropped.socket.terminate();
+  const late = await join(code, { name: 'Late' });
+  playAlong(late);
+  const back = await join(code, { token: dropped.token });
+  playAlong(back);
+  await until(() => host.game?.at === 'winner', 30_000);
+  await until(() => [...guests, late, back].every((p) => p.game?.at === 'winner'));
+  for (const at of ['intro', 'answer', 'reveal', 'standings', 'twist', 'ruling', 'final', 'alibi', 'reading', 'question', 'cross', 'jury', 'verdict']) expect(seen).toContain(at);
+  const winners = [host, ...guests, late, back].map((p) => (p.game?.at === 'winner' ? p.game.winner : ''));
+  expect(new Set(winners).size).toBe(1);
+}, 40_000);
+
+it('holds the cup still while everyone is gone', async () => {
+  const { code, token } = await open(3);
+  const phones = [await join(code, { name: 'Zoya', token }), await join(code, { name: 'Kabir' }), await join(code, { name: 'Meera' })];
+  phones[0]!.send({ t: 'start' });
+  await until(() => phones[0]!.game?.at === 'answer');
+  for (const phone of phones) phone.socket.terminate();
+  await sleep(1_000);
+  const back = await join(code, { token });
+  await until(() => back.game !== null);
+  expect(['answer', 'argue']).toContain(back.game?.at);
 });
 
 it('closes an empty room and frees its code', async () => {

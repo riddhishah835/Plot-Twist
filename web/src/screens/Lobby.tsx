@@ -1,9 +1,10 @@
 import { MIN_PLAYERS, type ClientMessage, type PlayerView, type RoomView } from '@plot-twist/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Avatar } from '../Avatar.tsx';
 import { CupOptions } from '../CupOptions.tsx';
 import { CUPS } from '../cups.ts';
 import { QrCode } from '../QrCode.tsx';
+import { Sheet } from '../Sheet.tsx';
 import { roomLink } from '../site.ts';
 
 export interface RoomProps {
@@ -105,19 +106,5 @@ export function Lobby({ room, me, send }: RoomProps) {
         </Sheet>
       )}
     </main>
-  );
-}
-
-function Sheet({ title, onClose, children }: { title: string; onClose(): void; children: React.ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
-  return (
-    <dialog ref={dialog} className="sheet" aria-label={title} onClose={onClose} onClick={(e) => e.target === dialog.current && onClose()}>
-      <div>
-        <h2>{title}</h2>
-        {children}
-        <button type="button" className="link" onClick={onClose}>Cancel</button>
-      </div>
-    </dialog>
   );
 }

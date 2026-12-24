@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ClientMessage, RoomView, ServerMessage } from '@plot-twist/shared';
+import type { ClientMessage, GameView, RoomView, ServerMessage } from '@plot-twist/shared';
 import WebSocket from 'ws';
 
 /** Runs the real server locally, with short timers so tests stay quick. */
@@ -46,6 +46,9 @@ export async function createRoom(url: string, cup = 5, ip?: string) {
 /** A pretend phone. */
 export class Phone {
   room: RoomView | null = null;
+  game: GameView | null = null;
+  /** Called with every new view of the game. */
+  onGame: ((game: GameView) => void) | null = null;
   id = '';
   token = '';
   refused: string | null = null;
@@ -61,6 +64,10 @@ export class Phone {
       this.received++;
       const m = JSON.parse(String(raw)) as ServerMessage;
       if (m.t === 'room') this.room = m.room;
+      if (m.t === 'game') {
+        this.game = m.game;
+        if (m.game) this.onGame?.(m.game);
+      }
       if (m.t === 'refused') this.refused = m.reason;
       if (m.t === 'welcome') ({ id: this.id, token: this.token } = m);
     });
@@ -100,4 +107,25 @@ export async function until(check: () => boolean, ms = 8_000): Promise<void> {
     if (Date.now() > end) throw new Error(`timed out waiting for: ${check}`);
     await sleep(15);
   }
+}
+
+/** Makes a pretend phone take its turn in every moment of a cup, once each. */
+export function playAlong(phone: Phone): void {
+  let acted = -1;
+  const others = (ids: string[]) => ids.filter((id) => id !== phone.id);
+  const any = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+  const vote = (step: number, choice: string | undefined) => choice && phone.send({ t: 'vote', step, choice });
+  phone.onGame = (game) => {
+    if (game.step === acted) return;
+    acted = game.step;
+    const { step } = game;
+    if (game.at === 'answer') phone.send({ t: 'answer', step, text: game.kind === 'number' ? '7' : 'a goat 🐐' });
+    if (game.at === 'argue') vote(step, any(others(game.answers.map((a) => a.id))));
+    if (game.at === 'twist' && game.picker === phone.id) phone.send({ t: 'twist', step, twist: any(game.options)! });
+    if (game.at === 'alibi' && game.evidence) phone.send({ t: 'answer', step, text: `It was ${game.evidence.join(' and ')} 🐐` });
+    if (game.at === 'question' && game.canVote) vote(step, '0');
+    if (game.at === 'cross' && game.youAnswer) phone.send({ t: 'answer', step, text: 'No comment 🤐' });
+    if (game.at === 'jury' && game.canVote) vote(step, any(others(game.statements.map((s) => s.id))));
+  };
+  if (phone.game) phone.onGame(phone.game);
 }

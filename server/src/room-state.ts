@@ -4,14 +4,19 @@
  */
 import {
   cleanName,
-  COUNTDOWN_MS,
   MAX_PLAYERS,
   MIN_PLAYERS,
   uniqueName,
   type CupSize,
+  type GameView,
   type JoinProblem,
   type RoomView,
+  type Theme,
+  type PlayMessage,
 } from '@plot-twist/shared';
+import houseParty from '../../themes/house-party.json';
+import * as flow from './game/cup.ts';
+import type { CupState, Table } from './game/state.ts';
 
 export interface Player {
   id: string;
@@ -29,7 +34,9 @@ export interface RoomState {
   cup: CupSize;
   locked: boolean;
   phase: 'lobby' | 'game';
-  startsAt: number | null;
+  game: CupState | null;
+  /** Prompts this room has already seen. */
+  used: string[];
   /** Whoever created the room claims the host seat with this. */
   hostToken: string;
   hostId: string | null;
@@ -46,6 +53,8 @@ export interface RoomState {
 export interface Timing {
   hostGraceMs: number;
   emptyRoomMs: number;
+  /** 1 is normal. Tests run faster. */
+  speed: number;
 }
 
 /** No party lasts this long. Stops forgotten rooms holding a code forever. */
@@ -57,7 +66,8 @@ export function createRoom(code: string, roomId: string, hostToken: string, cup:
     createdAt: now,
     locked: false,
     phase: 'lobby',
-    startsAt: null,
+    game: null,
+    used: [],
     hostId: null,
     hostAwaySince: now,
     emptySince: now,
@@ -107,17 +117,51 @@ export function removePlayer(room: RoomState, id: string): Player | null {
   return player ?? null;
 }
 
-export function startGame(room: RoomState, now: number): boolean {
+/** Runs something on the current cup, with the players and prompts of this room. */
+function atTable<T>(room: RoomState, run: (cup: CupState, table: Table) => T): T | null {
+  if (!room.game) return null;
+  const table: Table = {
+    players: room.players.filter((p) => !p.watching).map((p) => p.id),
+    online: new Set(room.online),
+    nameOf: (id) => room.players.find((p) => p.id === id)?.name ?? 'someone',
+    theme: houseParty as Theme,
+    used: room.used,
+    random: Math.random,
+  };
+  const result = run(room.game, table);
+  room.used = table.used;
+  return result;
+}
+
+/** Newcomers join in when a game is about to start, or go on the jury as the final opens. */
+function seatNewcomers(room: RoomState): void {
+  const at = room.game?.moment.at;
+  if (at === 'intro' || at === 'final') seatWatchers(room);
+}
+
+function seatWatchers(room: RoomState): void {
+  for (const player of room.players) player.watching = false;
+}
+
+export function startGame(room: RoomState, now: number, speed: number): boolean {
   if (room.phase !== 'lobby' || room.online.length < MIN_PLAYERS) return false;
   room.phase = 'game';
-  room.startsAt = now + COUNTDOWN_MS;
+  room.game = flow.startCup(room.cup, now, speed);
   return true;
+}
+
+export function play(room: RoomState, me: string, message: PlayMessage, now: number, speed: number): boolean {
+  return atTable(room, (cup, table) => flow.play(cup, table, me, me === room.hostId, message, now, speed)) ?? false;
+}
+
+export function gameView(room: RoomState, me: string): GameView | null {
+  return atTable(room, (cup, table) => flow.view(cup, table, me));
 }
 
 export function backToLobby(room: RoomState): void {
   room.phase = 'lobby';
-  room.startsAt = null;
-  for (const player of room.players) player.watching = false;
+  room.game = null;
+  seatWatchers(room);
 }
 
 /**
@@ -148,11 +192,23 @@ export function settle(
     }
   }
 
+  // With nobody here the cup stands still, so a room that all dropped at once picks up where it was.
+  const playing = present.length > 0;
+  if (playing) {
+    seatNewcomers(room);
+    atTable(room, (cup, table) => {
+      // Someone leaving can complete a moment, and so can time running out.
+      if (now >= flow.deadline(cup, timing.speed) || flow.everyoneDone(cup, table)) flow.advance(cup, table, now, timing.speed);
+    });
+    seatNewcomers(room);
+  }
+
   const expiresAt = room.createdAt + MAX_ROOM_AGE_MS;
   const emptyAt = room.emptySince === null ? Infinity : room.emptySince + timing.emptyRoomMs;
   if (now >= expiresAt || now >= emptyAt) return { close: true, checkAt: now };
   const hostAt = present.length > 0 && room.hostAwaySince !== null ? room.hostAwaySince + timing.hostGraceMs : Infinity;
-  return { close: false, checkAt: Math.min(expiresAt, emptyAt, hostAt) };
+  const gameAt = room.game && playing ? flow.deadline(room.game, timing.speed) : Infinity;
+  return { close: false, checkAt: Math.min(expiresAt, emptyAt, hostAt, gameAt) };
 }
 
 /** What phones may see. Tokens never leave the server except to their owner. */
@@ -164,7 +220,6 @@ export function view(room: RoomState): RoomView {
     cup: room.cup,
     locked: room.locked,
     hostId: room.hostId,
-    startsAt: room.startsAt,
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, watching: p.watching, online: online.has(p.id),
     })),

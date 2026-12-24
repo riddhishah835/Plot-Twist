@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CLOSE, parseClientMessage, type ClientMessage, type CupSize, type ServerMessage } from '@plot-twist/shared';
+import { CLOSE, parseClientMessage, type ClientMessage, type CupSize, type PlayMessage, type ServerMessage } from '@plot-twist/shared';
 import type { Env } from './index.ts';
 import * as rules from './room-state.ts';
 
@@ -18,6 +18,8 @@ const BURST = { messages: 40, windowMs: 10_000 };
  */
 export class Room extends DurableObject<Env> {
   #room: rules.RoomState | null;
+  /** The last guest list each phone was sent. Lost when the room sleeps, which only costs a repeat. */
+  #told = new WeakMap<WebSocket, string>();
   #recent = new WeakMap<WebSocket, { since: number; count: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -55,6 +57,10 @@ export class Room extends DurableObject<Env> {
       this.#closeAll(me, CLOSE.left, 'left');
       return this.#changed();
     }
+    if ('step' in message) {
+      if (rules.play(this.#room, me, message, Date.now(), Number(this.env.GAME_SPEED))) await this.#changed();
+      return;
+    }
     if (me === this.#room.hostId) await this.#hostAction(message);
   }
 
@@ -90,7 +96,7 @@ export class Room extends DurableObject<Env> {
     await this.#changed();
   }
 
-  async #hostAction(message: Exclude<ClientMessage, { t: 'join' | 'leave' | 'clock' }>): Promise<void> {
+  async #hostAction(message: Exclude<ClientMessage, PlayMessage | { t: 'join' | 'leave' | 'clock' }>): Promise<void> {
     const room = this.#room!;
     switch (message.t) {
       case 'cup':
@@ -108,7 +114,7 @@ export class Room extends DurableObject<Env> {
         break;
       }
       case 'start':
-        if (!rules.startGame(room, Date.now())) return;
+        if (!rules.startGame(room, Date.now(), Number(this.env.GAME_SPEED))) return;
         break;
       case 'lobby':
         rules.backToLobby(room);
@@ -121,11 +127,18 @@ export class Room extends DurableObject<Env> {
     if (await this.#settleAndSave(leaving)) this.#tellEveryone();
   }
 
+  /** The guest list goes out only when it changes. Everyone's view of the game is their own. */
   #tellEveryone(): void {
     const room = this.#room!;
-    const text = JSON.stringify({ t: 'room', room: rules.view(room) } satisfies ServerMessage);
+    const guests = JSON.stringify({ t: 'room', room: rules.view(room) } satisfies ServerMessage);
     for (const ws of this.ctx.getWebSockets()) {
-      if (ws.readyState === WebSocket.OPEN && this.#playerOf(ws)) this.#sendText(ws, text);
+      const me = ws.readyState === WebSocket.OPEN ? this.#playerOf(ws) : null;
+      if (!me) continue;
+      if (this.#told.get(ws) !== guests) {
+        this.#sendText(ws, guests);
+        this.#told.set(ws, guests);
+      }
+      this.#send(ws, { t: 'game', game: rules.gameView(room, me) });
     }
   }
 
@@ -138,6 +151,7 @@ export class Room extends DurableObject<Env> {
     const timing = {
       hostGraceMs: Number(this.env.HOST_GRACE_MS),
       emptyRoomMs: Number(this.env.EMPTY_ROOM_MS),
+      speed: Number(this.env.GAME_SPEED),
       silentPhoneMs: Number(this.env.SILENT_PHONE_MS),
     };
     const { close, checkAt } = rules.settle(room, this.#online(leaving), Date.now(), timing);

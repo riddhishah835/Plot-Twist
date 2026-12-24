@@ -2,7 +2,7 @@
 
 A party game where whoever comes last changes the rules for everyone.
 
-**Built so far (step 1 of 7):** room codes, QR codes, the lobby, rejoining after a lost signal, host controls and a countdown that starts on every phone together. The party games come next.
+**Built so far (steps 1 and 2 of 7):** room codes, QR codes, the lobby and rejoining after a lost signal, then a whole cup: rounds of Wrong Question, cup points, last place changing the rules, and the Worst Alibi final. Four twists are in: Lowest score wins, Play for your left, Emojis only and Maybe nobody. A cup needs at least three players.
 
 ## Run it on your computer
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:8787 in two browser windows, one of them private. Host a room in one and join it from the other.
+Open http://localhost:8787 in three browser windows that don't share cookies, such as a normal window, a private one and another browser. Host a room in one and join it from the others.
 
 ## Checks
 
@@ -21,7 +21,7 @@ Open http://localhost:8787 in two browser windows, one of them private. Host a r
 | --- | --- |
 | `npm test` | Tests the rules, and a real local server with pretend phones |
 | `npm run typecheck` | Checks the code for type mistakes |
-| `npm run simulate -- 50` | Fills a room with 50 pretend players (start `npm run dev` first) |
+| `npm run simulate -- 50` | Plays a whole cup with 50 pretend players (start `npm run dev` first) |
 
 ## What is where
 
@@ -30,8 +30,11 @@ Open http://localhost:8787 in two browser windows, one of them private. Host a r
 | `shared` | What phones and rooms say to each other, room words, name rules |
 | `server` | The live rooms and the list of room codes, on Cloudflare |
 | `web` | The screens players see |
+| `themes` | Questions, crimes, evidence, jury questions and sentences, as plain data |
 
 - A room's rules are in `server/src/room-state.ts`, away from the networking, so they are easy to change and test.
+- How a cup runs is in `server/src/game/cup.ts`, with each party game in its own file beside it. Every phone is sent only what its player may know, so secrets can't be found by looking at the traffic.
+- To add questions, edit `themes/house-party.json`. A test says what is wrong if a list is too short, too long or has repeats.
 - Each game gets a new room, even when a code word is reused. Rooms run near the person who opened them.
 - Room code words are in `shared/src/words.ts`. A test rejects words that differ by one letter.
 - A room accepts 200 players at most, as protection against floods. It has been tested with 50.
