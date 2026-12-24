@@ -1,0 +1,26 @@
+{
+  "name": "plot-twist",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // The built web game. Requests for these files are free; only /api reaches the server code.
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "DIRECTORY", "class_name": "Directory" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Directory"] }],
+  "vars": {
+    // How long a host can be offline before someone else becomes host.
+    "HOST_GRACE_MS": "30000",
+    // How long an empty room is kept before its code is freed.
+    "EMPTY_ROOM_MS": "600000",
+    // Phones ping every 15 seconds. One that is silent this long has lost its connection.
+    "SILENT_PHONE_MS": "40000"
+  }
+}

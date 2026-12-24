@@ -1,0 +1,30 @@
+{
+  "name": "plot-twist",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run build && npm run dev -w server",
+    "build": "npm run build -w web",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p web",
+    "test": "vitest run",
+    "simulate": "node scripts/simulate.ts",
+    "deploy": "npm run build && npm run deploy -w server"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
+  }
+}
