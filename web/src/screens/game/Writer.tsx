@@ -17,7 +17,7 @@ export function Writer({ stage, label, max, mine, progress, kind = 'text', long 
   const [draft, setDraft] = useState(mine ?? '');
   const [editing, setEditing] = useState(mine === null);
   const id = useId();
-  const emojis = stage.game.twists.includes('emojis');
+  const emojis = stage.game.twists.some((t) => t.effects.includes('emojis'));
   const ready = emojis ? onlyEmojis(draft) !== '' : draft.trim() !== '';
 
   function lockIn() {

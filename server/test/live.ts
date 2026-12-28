@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { ClientMessage, GameView, RoomView, ServerMessage } from '@plot-twist/shared';
+import type { ChatLine, ClientMessage, CupOptions, GameView, RoomView, ServerMessage } from '@plot-twist/shared';
 import WebSocket from 'ws';
 
 /** Runs the real server locally, with short timers so tests stay quick. */
@@ -36,9 +36,9 @@ export async function startServer(port: number, vars: Record<string, string>) {
 
 export const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-export async function createRoom(url: string, cup = 5, ip?: string) {
+export async function createRoom(url: string, options: Partial<CupOptions> = {}, ip?: string) {
   const response = await fetch(`${url}/api/rooms`, {
-    method: 'POST', body: JSON.stringify({ cup }), headers: ip ? { 'CF-Connecting-IP': ip } : {},
+    method: 'POST', body: JSON.stringify({ options }), headers: ip ? { 'CF-Connecting-IP': ip } : {},
   });
   return { status: response.status, ...((await response.json()) as { code: string; token: string }) };
 }
@@ -47,6 +47,9 @@ export async function createRoom(url: string, cup = 5, ip?: string) {
 export class Phone {
   room: RoomView | null = null;
   game: GameView | null = null;
+  chat: ChatLine[] = [];
+  /** Called with everything a big screen is sent. */
+  onScreen: ((view: Extract<ServerMessage, { t: 'tv' }>) => void) | null = null;
   /** Called with every new view of the game. */
   onGame: ((game: GameView) => void) | null = null;
   id = '';
@@ -64,10 +67,15 @@ export class Phone {
       this.received++;
       const m = JSON.parse(String(raw)) as ServerMessage;
       if (m.t === 'room') this.room = m.room;
+      if (m.t === 'tv') {
+        this.game = m.game;
+        this.onScreen?.(m);
+      }
       if (m.t === 'game') {
         this.game = m.game;
         if (m.game) this.onGame?.(m.game);
       }
+      if (m.t === 'chat') this.chat = m.all ? m.lines : [...this.chat, ...m.lines];
       if (m.t === 'refused') this.refused = m.reason;
       if (m.t === 'welcome') ({ id: this.id, token: this.token } = m);
     });
@@ -121,11 +129,18 @@ export function playAlong(phone: Phone): void {
     const { step } = game;
     if (game.at === 'answer') phone.send({ t: 'answer', step, text: game.kind === 'number' ? '7' : 'a goat 🐐' });
     if (game.at === 'argue') vote(step, any(others(game.answers.map((a) => a.id))));
-    if (game.at === 'twist' && game.picker === phone.id) phone.send({ t: 'twist', step, twist: any(game.options)! });
+    if (game.at === 'pretend') phone.send({ t: 'answer', step, text: `${any(['goats', 'karaoke', 'naps'])} 🐐` });
+    if (game.at === 'believe' && game.canVote) vote(step, any(game.options.map((_, i) => String(i)).filter((i) => i !== String(game.yourFake))));
+    if (game.at === 'night') vote(step, any(others(game.owners)));
+    if (game.at === 'morning') vote(step, any(others(game.members).filter((id) => !game.searched.some((s) => s.id === id))));
+    if (game.at === 'draw') phone.send({ t: 'answer', step, text: '00##zz' });
+    if (game.at === 'describe') phone.send({ t: 'answer', step, text: 'a duck, probably 🦆' });
+    if (game.at === 'blame') vote(step, any(others(game.members)));
+    if (game.at === 'twist' && game.picker === phone.id) phone.send({ t: 'twist', step, twist: any(game.options)!.id });
     if (game.at === 'alibi' && game.evidence) phone.send({ t: 'answer', step, text: `It was ${game.evidence.join(' and ')} 🐐` });
     if (game.at === 'question' && game.canVote) vote(step, '0');
     if (game.at === 'cross' && game.youAnswer) phone.send({ t: 'answer', step, text: 'No comment 🤐' });
-    if (game.at === 'jury' && game.canVote) vote(step, any(others(game.statements.map((s) => s.id))));
+    if (game.at === 'jury' && game.canVote) vote(step, any(others(game.statements.map((s) => s.id).filter((id) => !game.barred.includes(id)))));
   };
   if (phone.game) phone.onGame(phone.game);
 }

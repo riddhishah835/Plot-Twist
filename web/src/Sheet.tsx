@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 /** A panel that slides up from the bottom. */
-export function Sheet({ title, onClose, children }: { title: string; onClose(): void; children: React.ReactNode }) {
+export function Sheet({ title, onClose, done = 'Cancel', children }: { title: string; onClose(): void; done?: string; children: React.ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
   return (
@@ -9,7 +9,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose(): 
       <div>
         <h2>{title}</h2>
         {children}
-        <button type="button" className="link" onClick={onClose}>Cancel</button>
+        <button type="button" className="link" onClick={onClose}>{done}</button>
       </div>
     </dialog>
   );

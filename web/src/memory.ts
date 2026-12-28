@@ -2,6 +2,8 @@
 interface Seat {
   code: string;
   token: string;
+  /** Set when the seat was made elsewhere and nobody has sat in it yet. */
+  name?: string;
 }
 
 function read<T>(key: string): T | null {
@@ -28,5 +30,8 @@ export const memory = {
     return seat?.code === code ? seat : null;
   },
   saveSeat: (seat: Seat) => write('seat', seat),
+  soundOff: () => read<boolean>('soundOff') ?? false,
+  gifsOff: () => read<boolean>('gifsOff') ?? false,
+  set: (key: 'soundOff' | 'gifsOff', value: boolean) => write(key, value),
   forgetSeat: () => write('seat', null),
 };

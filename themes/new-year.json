@@ -1,0 +1,136 @@
+{
+  "id": "new-year",
+  "name": "New Year",
+  "colour": "#1B3FA8",
+  "heist": {
+    "title": "Who Took the Party Poppers?",
+    "thing": "party popper",
+    "thief": "party crasher",
+    "night": "Lights out. Tap every present before the clock strikes.",
+    "art": "gift"
+  },
+  "wrongQuestion": [
+    {
+      "kind": "number",
+      "ask": "How many resolutions have you kept this year?",
+      "odd": "How many parties did you leave early this year?"
+    },
+    {
+      "kind": "number",
+      "ask": "How many minutes past midnight do you go to bed?",
+      "odd": "How many minutes do you spend on one toast?"
+    },
+    {
+      "kind": "number",
+      "ask": "How many people do you message at midnight?",
+      "odd": "How many snacks can you hold in one hand?"
+    },
+    {
+      "kind": "number",
+      "ask": "Out of 10, how good was your year?",
+      "odd": "Out of 10, how good are you at pretending to like a present?"
+    },
+    {
+      "kind": "text",
+      "ask": "What is your resolution for next year?",
+      "odd": "What do you do when nobody is watching?"
+    },
+    {
+      "kind": "text",
+      "ask": "What will you do more of next year?",
+      "odd": "What do you regret doing at a party?"
+    },
+    {
+      "kind": "text",
+      "ask": "What are you leaving behind in the old year?",
+      "odd": "What would you throw out of a hot-air balloon?"
+    },
+    {
+      "kind": "text",
+      "ask": "Who or what do you want to see at midnight?",
+      "odd": "What would you not want to find under your bed?"
+    }
+  ],
+  "aboutFriend": [
+    "What is the first resolution {whose} willpower will break?",
+    "What was {whose} best moment this year?",
+    "What will {whose} headline be next year?",
+    "What is {whose} midnight tradition?",
+    "What is {whose} excuse for leaving a party early?",
+    "What should {whose} resolution really be?"
+  ],
+  "sketches": [
+    "Someone asleep at midnight",
+    "A firework that is scared of heights",
+    "A clock running late",
+    "Grandad winning the dance floor",
+    "A cat stealing the party hat",
+    "Two people sharing one balloon",
+    "A snowman making a resolution",
+    "A treadmill used as a clothes rack",
+    "A robot counting down wrongly",
+    "A dinosaur in a glitter jacket"
+  ],
+  "smuggle": [
+    {
+      "thing": "a party hat",
+      "spot": [
+        "hat",
+        "🎩",
+        "🥳"
+      ]
+    },
+    {
+      "thing": "a balloon",
+      "spot": [
+        "balloon",
+        "🎈"
+      ]
+    },
+    {
+      "thing": "a disco ball",
+      "spot": [
+        "disco",
+        "mirror ball",
+        "mirrorball",
+        "🪩"
+      ]
+    }
+  ],
+  "crimes": [
+    "Who set the clock ten minutes fast?",
+    "Who popped every balloon at 11:59?",
+    "Who swapped the fireworks for carrots?",
+    "Who started the countdown from 7?",
+    "Who ate the midnight snacks at nine?",
+    "Who wrote everyone else's resolutions?"
+  ],
+  "evidence": [
+    "one glittery sock",
+    "a broken clock",
+    "{friend}'s party hat",
+    "last year's calendar",
+    "a sparkler that never lit",
+    "a list of failed resolutions",
+    "a cold samosa",
+    "a confetti cannon",
+    "a gym membership card",
+    "{friend}'s dancing shoes",
+    "a balloon shaped like a goose",
+    "an empty bottle of fizzy apple juice"
+  ],
+  "juryQuestions": [
+    "Where were you at 11:59?",
+    "Why was your countdown one number short?",
+    "What is your resolution hiding?",
+    "Why is there confetti in your ear?",
+    "Who did you wish a happy new year first, and why?"
+  ],
+  "sentences": [
+    "Make a resolution chosen by the jury",
+    "Wish everyone a happy new year in slow motion",
+    "Count down from ten every time you sit down tonight",
+    "Sweep up the confetti with a spoon",
+    "Dance alone for the last ten seconds of the year"
+  ]
+}

@@ -1,4 +1,4 @@
-import { parseRoomCode, type GameView, type JoinProblem, type RoomView } from '@plot-twist/shared';
+import { parseRoomCode, type ChatLine, type GameView, type JoinProblem, type RoomView } from '@plot-twist/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomConnection, type Ending } from './connection.ts';
 import { memory } from './memory.ts';
@@ -13,7 +13,7 @@ const REFUSALS: Record<JoinProblem, string> = {
   full: 'This room is full.',
 };
 
-const ENDINGS: Record<Ending, string> = {
+export const ENDINGS: Record<Ending, string> = {
   left: '',
   elsewhere: 'You opened this room on another screen.',
   removed: 'The host removed you from the room.',
@@ -23,6 +23,8 @@ const ENDINGS: Record<Ending, string> = {
   error: 'Something went wrong. Try joining again.',
 };
 
+const CHAT_KEPT = 60;
+
 const codeInAddress = () => parseRoomCode(location.pathname);
 
 export function App() {
@@ -31,6 +33,7 @@ export function App() {
   const [notice, setNotice] = useState('');
   const [room, setRoom] = useState<RoomView | null>(null);
   const [game, setGame] = useState<GameView | null>(null);
+  const [chat, setChat] = useState<ChatLine[]>([]);
   const [me, setMe] = useState('');
   const [online, setOnline] = useState(true);
   const connection = useRef<RoomConnection | null>(null);
@@ -61,6 +64,7 @@ export function App() {
         setScreen('room');
       },
       onGame: setGame,
+      onChat: (lines, all) => setChat((before) => (all ? lines : [...before, ...lines].slice(-CHAT_KEPT))),
       onRefused(reason) {
         // A saved seat from an older room with the same word: just ask for a name as usual.
         if (reason === 'need-name') memory.forgetSeat();
@@ -80,7 +84,7 @@ export function App() {
   useEffect(() => {
     const linked = codeInAddress();
     const seat = linked && memory.seat(linked);
-    if (seat) enter(seat.code, { token: seat.token });
+    if (seat) enter(seat.code, seat);
     return () => connection.current?.stop();
   }, [enter]);
 
@@ -95,7 +99,7 @@ export function App() {
 
   if (screen === 'room' && room && connection.current) {
     const live = connection.current;
-    const props = { room, me, send: live.send.bind(live) };
+    const props = { room, me, chat, send: live.send.bind(live), upload: (data: ArrayBuffer) => live.upload(room.uploadTo, data) };
     return (
       <>
         {!online && <p className="offline" role="status">Reconnecting. Your seat is saved.</p>}

@@ -1,0 +1,139 @@
+{
+  "twists": [
+    {
+      "id": "lowest",
+      "title": "Lowest score wins",
+      "detail": "The standings flip upside down.",
+      "effects": [
+        "lowest"
+      ],
+      "on": true
+    },
+    {
+      "id": "left",
+      "title": "Play for your left",
+      "detail": "Everything you win goes to the next player.",
+      "effects": [
+        "left"
+      ],
+      "on": true
+    },
+    {
+      "id": "emojis",
+      "title": "Emojis only",
+      "detail": "Every written answer must be emojis.",
+      "effects": [
+        "emojis"
+      ],
+      "on": true
+    },
+    {
+      "id": "nobody",
+      "title": "Maybe nobody",
+      "detail": "There may be two secret players, or none.",
+      "effects": [
+        "nobody"
+      ],
+      "on": true
+    },
+    {
+      "id": "ammo",
+      "title": "Double ammo",
+      "detail": "Twice as many GIF attacks for everyone.",
+      "effects": [
+        "ammo"
+      ],
+      "on": true
+    },
+    {
+      "id": "random",
+      "title": "Random targets",
+      "detail": "Every attack hits someone random.",
+      "effects": [
+        "random"
+      ],
+      "on": true
+    },
+    {
+      "id": "noshield",
+      "title": "No shield for the leader",
+      "detail": "First place has to take every GIF.",
+      "effects": [
+        "noshield"
+      ],
+      "on": true
+    },
+    {
+      "id": "upside",
+      "title": "Everything upside down",
+      "detail": "Questions and cards are the wrong way up.",
+      "effects": [
+        "upside"
+      ],
+      "on": true
+    }
+  ],
+  "gifs": [],
+  "settings": {
+    "games": {
+      "wrong": true,
+      "fake": true,
+      "cake": true,
+      "sketch": true
+    },
+    "cups": {
+      "short": 3,
+      "medium": 5,
+      "long": 8
+    },
+    "placePoints": [
+      10,
+      8,
+      6,
+      5,
+      4,
+      3,
+      2
+    ],
+    "finalists": 4,
+    "seconds": {
+      "intro": 5,
+      "answer": 30,
+      "argue": 60,
+      "reveal": 12,
+      "pretend": 45,
+      "believe": 35,
+      "unmask": 16,
+      "night": 10,
+      "morning": 45,
+      "search": 6,
+      "replay": 16,
+      "draw": 50,
+      "describe": 30,
+      "show": 12,
+      "blame": 25,
+      "sabotage": 12,
+      "standings": 8,
+      "twist": 15,
+      "ruling": 5,
+      "final": 8,
+      "alibi": 60,
+      "reading": 14,
+      "question": 15,
+      "cross": 25,
+      "jury": 40,
+      "verdict": 12
+    },
+    "heist": {
+      "nights": 3,
+      "playersPerThief": 5
+    },
+    "attacks": {
+      "perGame": 3,
+      "seconds": 3,
+      "wait": 8,
+      "shields": 2,
+      "uploadKb": 800
+    }
+  }
+}

@@ -1,16 +1,14 @@
 import { LIMITS } from '@plot-twist/shared';
-import { useState } from 'react';
-import { CupProgress, Face, Head, nameOf, SkipButton, TwistStrips, useTimeUp, waitingLine, type Stage, type StageAt } from './parts.tsx';
+import { Ballot, CupProgress, Face, Head, nameOf, SkipButton, TwistStrips, waitingLine, was, whose, type StageAt } from './parts.tsx';
 import { Writer } from './Writer.tsx';
-
-const possessive = (stage: Stage, id: string) => (id === stage.me ? 'Your' : `${nameOf(stage, id)}’s`);
 
 export function Final({ stage }: { stage: StageAt<'final'> }) {
   const { game } = stage;
-  const jury = stage.players.length - game.finalists.length;
-  const who = jury <= 0
+  const teams = stage.room.players.some((p) => p.team !== null);
+  const who = game.everyone
     ? 'Everyone is in.'
-    : game.twists.includes('lowest') ? `Lowest score wins, so the ${game.finalists.length} lowest are in.` : `The top ${game.finalists.length} are in.`;
+    : teams ? 'The best players from the top two teams are in.'
+    : game.twists.some((t) => t.effects.includes('lowest')) ? `Lowest score wins, so the ${game.finalists.length} lowest are in.` : `The top ${game.finalists.length} are in.`;
   return (
     <>
       <CupProgress game={game} />
@@ -19,7 +17,7 @@ export function Final({ stage }: { stage: StageAt<'final'> }) {
       <ul className="finalists">
         {game.finalists.map((f, i) => (
           <li key={f.id} className="slap" style={{ animationDelay: `${0.2 + i * 0.2}s` }}>
-            <Face stage={stage} id={f.id} size={64} /><b>{nameOf(stage, f.id)}</b><span>{f.score} cup {f.score === 1 ? 'point' : 'points'}</span>
+            <Face stage={stage} id={f.id} size={64} /><b>{nameOf(stage, f.id)}</b><span>{f.score} {teams ? 'won for the team' : f.score === 1 ? 'cup point' : 'cup points'}</span>
           </li>
         ))}
       </ul>
@@ -104,41 +102,23 @@ export function Cross({ stage }: { stage: StageAt<'cross'> }) {
 }
 
 export function Jury({ stage }: { stage: StageAt<'jury'> }) {
-  const { game, me } = stage;
-  const [pick, setPick] = useState(game.mine);
-  const vote = () => { if (pick && pick !== game.mine) stage.play({ t: 'vote', choice: pick }); };
-  useTimeUp(stage, vote);
+  const { game } = stage;
+  const choices = game.statements.map((s) => ({
+    id: s.id, name: nameOf(stage, s.id), disabled: game.barred.includes(s.id),
+    body: (
+      <span className="statement">
+        <span className="statement-head"><Face stage={stage} id={s.id} size={38} /><b>{whose(stage, s.id)} alibi</b></span>
+        <span>{s.alibi || 'Said nothing.'}</span>
+        <span className="reply">{s.answer || 'No answer.'}</span>
+      </span>
+    ),
+  }));
   return (
     <>
       <Head stage={stage} title="Best alibi?" note={game.canVote ? 'The final. You decide' : 'The final'} />
       {game.bribe && <div className="paper dark slap tilt-back"><strong>Psst. You took a bribe</strong><p>You score if {nameOf(stage, game.bribe)} wins. Act fair.</p></div>}
       <p className="tape">The jury asked: <b>{game.question}</b></p>
-      <ul className="statements">
-        {game.statements.map((s) => {
-          const inside = (
-            <>
-              <span className="statement-head"><Face stage={stage} id={s.id} size={38} /><b>{possessive(stage, s.id)} alibi</b></span>
-              <span>{s.alibi || 'Said nothing.'}</span>
-              <span className="reply">{s.answer || 'No answer.'}</span>
-            </>
-          );
-          return (
-            <li key={s.id}>
-              {game.canVote && s.id !== me
-                ? <button type="button" className="statement" aria-pressed={pick === s.id} onClick={() => setPick(s.id)}>{inside}</button>
-                : <div className="statement">{inside}</div>}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="act stick">
-        {(game.mine || !game.canVote) && <p role="status">{game.canVote ? 'Your vote is in. ' : 'The votes are coming in. '}{waitingLine(game.progress)}</p>}
-        {game.canVote && (
-          <button type="button" className="button go" disabled={!pick || pick === game.mine} onClick={vote}>
-            {!pick ? 'Pick the best alibi' : `${pick === game.mine ? 'Voted' : 'Vote'} for ${nameOf(stage, pick)}`}
-          </button>
-        )}
-      </div>
+      <Ballot stage={stage} choices={choices} mine={game.mine} progress={game.progress} canVote={game.canVote} prompt="Pick the best alibi" />
     </>
   );
 }
@@ -158,7 +138,7 @@ export function Verdict({ stage }: { stage: StageAt<'verdict'> }) {
         const backed = b.finalist === me ? 'you' : nameOf(stage, b.finalist);
         return (
           <div key={b.juror} className="paper dark slap tilt-back" style={{ animationDelay: '1.2s' }}>
-            <strong>{b.juror === me ? 'You were' : `${nameOf(stage, b.juror)} was`} bribed</strong>
+            <strong>{was(stage, b.juror)} bribed</strong>
             <p>Paid to back {backed}. {b.paid ? 'It worked.' : 'It didn’t work.'}</p>
           </div>
         );

@@ -1,25 +1,35 @@
-import { MIN_PLAYERS, type ClientMessage, type PlayerView, type RoomView } from '@plot-twist/shared';
+import { MIN_PLAYERS, PARTY_GAMES, type ChatLine, type ClientMessage, type PlayerView, type RoomView } from '@plot-twist/shared';
 import { useState } from 'react';
 import { Avatar } from '../Avatar.tsx';
-import { CupOptions } from '../CupOptions.tsx';
-import { CUPS } from '../cups.ts';
+import { CupChoices, CUPS } from '../CupOptions.tsx';
+import { Gif } from '../Gif.tsx';
 import { QrCode } from '../QrCode.tsx';
 import { Sheet } from '../Sheet.tsx';
 import { roomLink } from '../site.ts';
+import { Switch } from '../Switch.tsx';
+import { ChatButton } from './Chat.tsx';
+import { OptionsButton, PlayerSheet } from './Options.tsx';
 
 export interface RoomProps {
   room: RoomView;
   me: string;
+  chat: ChatLine[];
   send(message: ClientMessage): void;
+  /** Adds a GIF to the room, and returns its id there. */
+  upload(data: ArrayBuffer): Promise<string | null>;
 }
 
-export function Lobby({ room, me, send }: RoomProps) {
+export function Lobby(props: RoomProps) {
+  const { room, me, chat, send } = props;
   const [sheet, setSheet] = useState<'cup' | PlayerView | null>(null);
   const [shared, setShared] = useState('');
   const isHost = room.hostId === me;
   const host = room.players.find((p) => p.id === room.hostId);
   const here = room.players.filter((p) => p.online).length;
   const away = room.players.length - here;
+  const { cup, theme, teams, mix } = room.options;
+  const { name: themeName, colour } = room.menu.themes.find((t) => t.id === theme) ?? room.menu.themes[0]!;
+  const later = room.menu.games.filter((id) => mix.includes(id) && PARTY_GAMES[id].min > here);
   const link = roomLink(room.code);
 
   async function share() {
@@ -60,7 +70,7 @@ export function Lobby({ room, me, send }: RoomProps) {
               <>
                 <Avatar look={p.avatar} />
                 <span className="player-name">{label}</span>
-                <span className="player-note">{!p.online ? 'Away' : p.id === room.hostId ? 'Host' : ''}</span>
+                <span className="player-note">{!p.online ? 'Away' : p.id === room.hostId ? 'Host' : p.muted ? 'Muted' : ''}</span>
               </>
             );
             return (
@@ -74,16 +84,28 @@ export function Lobby({ room, me, send }: RoomProps) {
         </ul>
       </section>
 
-      <section className="cup-card">
-        <div>{CUPS[room.cup].title}, {room.cup} games<strong>House party</strong></div>
+      <section className="cup-card" style={{ background: colour }}>
+        <div>{CUPS[cup].title}, {room.menu.cups[cup]} games<strong>{themeName}</strong></div>
         {isHost && <button type="button" onClick={() => setSheet('cup')}>Change</button>}
       </section>
 
-      {isHost && (
-        <button type="button" className="lock" role="switch" aria-checked={room.locked} onClick={() => send({ t: 'lock', locked: !room.locked })}>
-          <span><b>Lock the room</b><br />Stops new players joining</span><i aria-hidden="true" />
-        </button>
+      {isHost ? (
+        <>
+          <Switch on={teams} onChange={(on) => send({ t: 'options', options: { teams: on } })}><b>Play in teams</b><br />Everyone is sorted into even teams</Switch>
+          <Switch on={room.locked} onChange={(locked) => send({ t: 'lock', locked })}><b>Lock the room</b><br />Stops new players joining</Switch>
+        </>
+      ) : teams && <p>You’ll be sorted into teams when the cup starts.</p>}
+      {here >= MIN_PLAYERS && later.length > 0 && <p>{later.map((id) => `${PARTY_GAMES[id].title} needs ${PARTY_GAMES[id].min} players`).join('. ')}.</p>}
+
+      {chat.length > 0 && (
+        <ul className="lines" aria-label="Latest messages">
+          {chat.slice(-3).map((l) => {
+            const from = room.players.find((p) => p.id === l.from);
+            return <li key={l.n}><Avatar look={from?.avatar ?? 0} size={30} /><span>{l.text}{l.gif && <Gif id={l.gif} gifs={room.gifs} size={64} />}</span></li>;
+          })}
+        </ul>
       )}
+      <div className="bar"><ChatButton {...props} /><OptionsButton {...props} /></div>
 
       <div className="foot">
         {isHost ? (
@@ -92,19 +114,14 @@ export function Lobby({ room, me, send }: RoomProps) {
             <button type="button" className="button main" disabled={here < MIN_PLAYERS} onClick={() => send({ t: 'start' })}>Start the cup</button>
           </>
         ) : <p role="status">Waiting for {host?.name ?? 'the host'} to start.</p>}
-        <button type="button" className="link" onClick={() => send({ t: 'leave' })}>Leave the room</button>
       </div>
 
       {sheet === 'cup' && (
-        <Sheet title="Change the cup" onClose={() => setSheet(null)}>
-          <CupOptions value={room.cup} onPick={(cup) => { send({ t: 'cup', cup }); setSheet(null); }} />
+        <Sheet title="Change the cup" done="Done" onClose={() => setSheet(null)}>
+          <CupChoices menu={room.menu} value={room.options} onChange={(options) => send({ t: 'options', options })} />
         </Sheet>
       )}
-      {sheet && sheet !== 'cup' && (
-        <Sheet title={sheet.name} onClose={() => setSheet(null)}>
-          <button type="button" className="button danger" onClick={() => { send({ t: 'remove', id: sheet.id }); setSheet(null); }}>Remove from the room</button>
-        </Sheet>
-      )}
+      {sheet && sheet !== 'cup' && <PlayerSheet player={sheet} send={send} onClose={() => setSheet(null)} />}
     </main>
   );
 }

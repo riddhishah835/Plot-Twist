@@ -14,7 +14,7 @@ const took = async (label: string, work: () => Promise<unknown>) => {
   console.log(`${label}: ${Math.round(performance.now() - start)} ms`);
 };
 
-const { code, token } = await createRoom(url, 3);
+const { code, token } = await createRoom(url, { cup: 'medium' });
 console.log(`Room ${code}, ${players} players`);
 const host = await Phone.join(url, code, { name: 'Host', token });
 const phones = [host];

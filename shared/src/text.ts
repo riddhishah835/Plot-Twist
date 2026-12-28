@@ -15,7 +15,7 @@ export function tidy(input: string, max: number): string {
   return clip(text, max).trim();
 }
 
-export const LIMITS = { answer: 40, alibi: 220, juryAnswer: 100, line: 90 } as const;
+export const LIMITS = { answer: 40, alibi: 220, juryAnswer: 100, line: 120, sketch: 60 } as const;
 
 const EMOJI = /[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*/gu;
 

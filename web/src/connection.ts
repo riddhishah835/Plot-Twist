@@ -1,12 +1,18 @@
-import { CLOSE, type ClientMessage, type GameView, type JoinProblem, type RoomView, type ServerMessage } from '@plot-twist/shared';
-import { liveUrl } from './site.ts';
+import { CLOSE, type ChatLine, type ClientMessage, type GameView, type JoinProblem, type RoomView, type ServerMessage } from '@plot-twist/shared';
+import { liveUrl, SITE } from './site.ts';
 
 export type Ending = 'left' | 'elsewhere' | 'removed' | 'no-room' | 'closed' | 'slow-down' | 'error';
 
+export type ScreenView = Extract<ServerMessage, { t: 'tv' }>;
+/** A player with a name or a saved seat, or a big screen that only watches. */
+export type Who = { name?: string; token?: string } | 'screen';
+
 export interface Handlers {
   onRoom(room: RoomView): void;
-  onGame(game: GameView | null): void;
-  onWelcome(id: string, token: string): void;
+  onGame?(game: GameView | null): void;
+  onScreen?(view: ScreenView): void;
+  onChat?(lines: ChatLine[], all: boolean): void;
+  onWelcome?(id: string, token: string): void;
   onRefused(reason: JoinProblem): void;
   onEnd(why: Ending): void;
   onOnline(online: boolean): void;
@@ -37,10 +43,10 @@ export class RoomConnection {
   #pongTimer = 0;
   #bestTrip = Infinity;
   readonly #code: string;
-  #who: { name?: string; token?: string };
+  #who: Who;
   readonly #on: Handlers;
 
-  constructor(code: string, who: { name?: string; token?: string }, handlers: Handlers) {
+  constructor(code: string, who: Who, handlers: Handlers) {
     this.#code = code;
     this.#who = who;
     this.#on = handlers;
@@ -51,6 +57,17 @@ export class RoomConnection {
 
   send(message: ClientMessage): void {
     if (this.#socket?.readyState === WebSocket.OPEN) this.#socket.send(JSON.stringify(message));
+  }
+
+  /** Adds a GIF to the room, and returns its id there. */
+  async upload(to: string, data: ArrayBuffer): Promise<string | null> {
+    const seat = this.#who === 'screen' ? undefined : this.#who.token;
+    try {
+      const response = await fetch(SITE + to, { method: 'POST', body: data, headers: { 'X-Seat': seat ?? '' } });
+      return response.ok ? ((await response.json()) as { id: string }).id : null;
+    } catch {
+      return null;
+    }
   }
 
   stop(): void {
@@ -79,7 +96,7 @@ export class RoomConnection {
       if (this.#socket === socket) run(event as never);
     };
     socket.onopen = current(() => {
-      this.send({ t: 'join', ...this.#who });
+      this.send(this.#who === 'screen' ? { t: 'tv' } : { t: 'join', ...this.#who });
       this.#bestTrip = Infinity;
       for (let i = 0; i < 4; i++) setTimeout(() => this.send({ t: 'clock', sent: performance.now() }), i * 250);
       this.#pinger = window.setInterval(() => this.#ping(), PING_MS);
@@ -107,16 +124,22 @@ export class RoomConnection {
     const message = JSON.parse(data) as ServerMessage;
     switch (message.t) {
       case 'welcome':
-        this.#tries = 0;
-        this.#who = { ...this.#who, token: message.token };
-        this.#on.onWelcome(message.id, message.token);
-        this.#on.onOnline(true);
+        this.#who = { token: message.token };
+        this.#on.onWelcome?.(message.id, message.token);
         break;
       case 'room':
+        this.#tries = 0;
+        this.#on.onOnline(true);
         this.#on.onRoom(message.room);
         break;
       case 'game':
-        this.#on.onGame(message.game);
+        this.#on.onGame?.(message.game);
+        break;
+      case 'tv':
+        this.#on.onScreen?.(message);
+        break;
+      case 'chat':
+        this.#on.onChat?.(message.lines, message.all);
         break;
       case 'refused':
         this.stop();

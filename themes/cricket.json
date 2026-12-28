@@ -1,0 +1,139 @@
+{
+  "id": "cricket",
+  "name": "Cricket",
+  "colour": "#0B6B4F",
+  "heist": {
+    "title": "Who Took the Trophy?",
+    "thing": "trophy",
+    "thief": "match fixer",
+    "night": "Bad light. Tap every trophy to polish it before stumps.",
+    "art": "trophy"
+  },
+  "wrongQuestion": [
+    {
+      "kind": "number",
+      "ask": "How many runs would you score in one over?",
+      "odd": "How many biscuits would you eat at the tea break?"
+    },
+    {
+      "kind": "number",
+      "ask": "How many overs could you bowl before lying down?",
+      "odd": "How many hours could you watch cricket in one go?"
+    },
+    {
+      "kind": "number",
+      "ask": "How many catches would you drop in a match?",
+      "odd": "How many balls have you lost over the neighbour's wall?"
+    },
+    {
+      "kind": "number",
+      "ask": "Out of 10, how good is your batting?",
+      "odd": "Out of 10, how good is your victory dance?"
+    },
+    {
+      "kind": "text",
+      "ask": "What would the crowd chant about you?",
+      "odd": "What do you shout when your team loses?"
+    },
+    {
+      "kind": "text",
+      "ask": "What would you write on your bat?",
+      "odd": "What would you write on a cake for your rival?"
+    },
+    {
+      "kind": "text",
+      "ask": "What is the best snack for a long match?",
+      "odd": "What would you throw onto the pitch?"
+    },
+    {
+      "kind": "text",
+      "ask": "What would you do after hitting the winning six?",
+      "odd": "What would you do if a dog stole the ball?"
+    }
+  ],
+  "aboutFriend": [
+    "What would {whose} commentator nickname be?",
+    "What is {whose} excuse for getting out first ball?",
+    "What is {whose} celebration after a wicket?",
+    "What would {whose} team be called?",
+    "What does {whose} cricket bag really contain?",
+    "What is {whose} signature shot called?"
+  ],
+  "sketches": [
+    "A cricketer late for his own wedding",
+    "A cow fielding at slip",
+    "An umpire who can't count",
+    "A batter hitting the ball into space",
+    "A duck out for a duck",
+    "A wicketkeeper with huge gloves",
+    "Grandma bowling a bouncer",
+    "A dog running off with the ball",
+    "A tea break in the rain",
+    "A fast bowler riding a scooter"
+  ],
+  "smuggle": [
+    {
+      "thing": "a duck",
+      "spot": [
+        "duck",
+        "quack",
+        "🦆"
+      ]
+    },
+    {
+      "thing": "a cup of tea",
+      "spot": [
+        "tea",
+        "cup",
+        "mug",
+        "☕",
+        "🍵"
+      ]
+    },
+    {
+      "thing": "a cow",
+      "spot": [
+        "cow",
+        "bull",
+        "🐄",
+        "🐮"
+      ]
+    }
+  ],
+  "crimes": [
+    "Who painted the ball blue?",
+    "Who hid the stumps before the final?",
+    "Who gave the umpire the wrong glasses?",
+    "Who swapped the bat for a baguette?",
+    "Who drove the roller into the pavilion?",
+    "Who ate the whole team's tea?"
+  ],
+  "evidence": [
+    "one batting pad",
+    "a ball with a bite in it",
+    "{friend}'s lucky gloves",
+    "a broken stump",
+    "a scorecard with doodles",
+    "a tub of sun cream",
+    "a soggy cucumber sandwich",
+    "the umpire's hat",
+    "a helmet full of samosas",
+    "{friend}'s autograph",
+    "a very small bat",
+    "a rain cover"
+  ],
+  "juryQuestions": [
+    "Why did you appeal before the ball was bowled?",
+    "What did the stump microphone hear?",
+    "Why were you fielding in the car park?",
+    "Can you show us the replay, in slow motion?",
+    "Who won the toss, and why was it you?"
+  ],
+  "sentences": [
+    "Commentate on your own life for five minutes",
+    "Bowl an imaginary over in slow motion",
+    "Carry the drinks for the whole team",
+    "Appeal loudly every time someone sits down",
+    "Bat left-handed with a spoon at the next meal"
+  ]
+}

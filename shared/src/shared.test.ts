@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, parseClientMessage, parseRoomCode, ROOM_WORDS, uniqueName } from './index.ts';
+import { cleanName, decodeDrawing, encodeStroke, GRID, isDrawing, parseClientMessage, parseRoomCode, ROOM_WORDS, uniqueName } from './index.ts';
 
 describe('room words', () => {
   it('has plenty of distinct five-letter words', () => {
@@ -51,9 +51,23 @@ describe('names', () => {
 
 describe('parseClientMessage', () => {
   it('accepts real messages and drops the rest', () => {
-    expect(parseClientMessage('{"t":"cup","cup":5}')).toEqual({ t: 'cup', cup: 5 });
-    for (const bad of ['', 'nope', 'null', '[]', '{"t":"cup","cup":4}', '{"t":"lock"}', '{"t":"x"}', 'x'.repeat(5000), 5]) {
+    expect(parseClientMessage('{"t":"options","options":{"cup":"long","teams":true,"mix":["fake","nope"],"extra":1}}'))
+      .toEqual({ t: 'options', options: { cup: 'long', teams: true, mix: ['fake'] } });
+    expect(parseClientMessage('{"t":"say","text":"hi","gif":5}')).toEqual({ t: 'say', text: 'hi', gif: null });
+    for (const bad of ['', 'nope', 'null', '[]', '{"t":"attack","to":"a"}', '{"t":"lock"}', '{"t":"x"}', 'x'.repeat(5000), 5]) {
       expect(parseClientMessage(bad)).toBeNull();
     }
+  });
+});
+
+describe('drawings', () => {
+  const line = encodeStroke({ ink: 2, brush: 1, points: [[0, 0], [50, 12], [GRID, GRID]] });
+  it('survive being sent', () => {
+    expect(decodeDrawing(`${line} ${line}`)).toHaveLength(2);
+    expect(decodeDrawing(line)).toEqual([{ ink: 2, brush: 1, points: [[0, 0], [50, 12], [GRID, GRID]] }]);
+    expect(isDrawing(line)).toBe(true);
+  });
+  it('refuses anything else', () => {
+    for (const bad of ['', '<svg onload=x>', 'hello', `${line} `, line.repeat(1000)]) expect(isDrawing(bad)).toBe(false);
   });
 });

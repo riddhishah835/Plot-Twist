@@ -4,19 +4,28 @@
  */
 import {
   cleanName,
+  LIMITS,
+  MAX_GIFS_PER_ROOM,
   MAX_PLAYERS,
+  menuOf,
   MIN_PLAYERS,
+  PARTY_IDS,
+  STICKERS,
+  tidy,
   uniqueName,
-  type CupSize,
+  type ChatLine,
+  type Content,
+  type CupOptions,
   type GameView,
   type JoinProblem,
-  type RoomView,
-  type Theme,
   type PlayMessage,
+  type RoomGif,
+  type RoomView,
+  type Row,
 } from '@plot-twist/shared';
-import houseParty from '../../themes/house-party.json';
 import * as flow from './game/cup.ts';
-import type { CupState, Table } from './game/state.ts';
+import * as fight from './game/fight.ts';
+import { standings, type CupState, type Table } from './game/state.ts';
 
 export interface Player {
   id: string;
@@ -25,13 +34,14 @@ export interface Player {
   name: string;
   avatar: number;
   watching: boolean;
+  muted: boolean;
 }
 
 export interface RoomState {
   code: string;
   roomId: string;
   createdAt: number;
-  cup: CupSize;
+  options: CupOptions;
   locked: boolean;
   phase: 'lobby' | 'game';
   game: CupState | null;
@@ -48,6 +58,9 @@ export interface RoomState {
   online: string[];
   removedTokens: string[];
   nextAvatar: number;
+  gifs: RoomGif[];
+  chat: ChatLine[];
+  nextLine: number;
 }
 
 export interface Timing {
@@ -57,12 +70,15 @@ export interface Timing {
   speed: number;
 }
 
+const CHAT_KEPT = 60;
+
 /** No party lasts this long. Stops forgotten rooms holding a code forever. */
 export const MAX_ROOM_AGE_MS = 24 * 60 * 60 * 1000;
 
-export function createRoom(code: string, roomId: string, hostToken: string, cup: CupSize, now: number): RoomState {
+export function createRoom(code: string, roomId: string, hostToken: string, options: Partial<CupOptions>, now: number): RoomState {
   return {
-    code, roomId, hostToken, cup,
+    code, roomId, hostToken,
+    options: { cup: 'medium', theme: '', teams: false, mix: PARTY_IDS, ...options },
     createdAt: now,
     locked: false,
     phase: 'lobby',
@@ -75,6 +91,9 @@ export function createRoom(code: string, roomId: string, hostToken: string, cup:
     online: [],
     removedTokens: [],
     nextAvatar: 0,
+    gifs: [],
+    chat: [],
+    nextLine: 1,
   };
 }
 
@@ -104,6 +123,7 @@ export function join(
     name: uniqueName(name, room.players.map((p) => p.name)),
     avatar: room.nextAvatar++,
     watching: room.phase === 'game',
+    muted: false,
   };
   room.players.push(player);
   if (isCreator && room.hostId === null) room.hostId = player.id;
@@ -117,45 +137,116 @@ export function removePlayer(room: RoomState, id: string): Player | null {
   return player ?? null;
 }
 
-/** Runs something on the current cup, with the players and prompts of this room. */
-function atTable<T>(room: RoomState, run: (cup: CupState, table: Table) => T): T | null {
-  if (!room.game) return null;
-  const table: Table = {
+/** The room as a game sees it. */
+function tableFor(room: RoomState, content: Content): Table {
+  const base = content.themes[0]!;
+  return {
     players: room.players.filter((p) => !p.watching).map((p) => p.id),
     online: new Set(room.online),
-    nameOf: (id) => room.players.find((p) => p.id === id)?.name ?? 'someone',
-    theme: houseParty as Theme,
+    person: (id) => room.players.find((p) => p.id === id) ?? { name: 'someone', avatar: 0 },
+    theme: content.themes.find((t) => t.id === room.options.theme) ?? base,
+    base,
+    settings: content.settings,
+    twists: content.twists,
     used: room.used,
     random: Math.random,
   };
+}
+
+/** Runs something on the current cup, and keeps track of the prompts it used. */
+function atTable<T>(room: RoomState, content: Content, run: (cup: CupState, table: Table) => T): T | null {
+  if (!room.game) return null;
+  const table = tableFor(room, content);
   const result = run(room.game, table);
   room.used = table.used;
   return result;
 }
 
 /** Newcomers join in when a game is about to start, or go on the jury as the final opens. */
-function seatNewcomers(room: RoomState): void {
+function seatNewcomers(room: RoomState, content: Content): void {
   const at = room.game?.moment.at;
-  if (at === 'intro' || at === 'final') seatWatchers(room);
+  if (at !== 'intro' && at !== 'final') return;
+  seatWatchers(room);
+  atTable(room, content, flow.seatTeams);
 }
 
 function seatWatchers(room: RoomState): void {
   for (const player of room.players) player.watching = false;
 }
 
-export function startGame(room: RoomState, now: number, speed: number): boolean {
+export function setOptions(room: RoomState, options: Partial<CupOptions>): void {
+  if (room.phase !== 'lobby') return;
+  // An empty mix would leave nothing to play.
+  if (options.mix?.length === 0) delete options.mix;
+  Object.assign(room.options, options);
+}
+
+export function startGame(room: RoomState, content: Content, now: number, speed: number): boolean {
   if (room.phase !== 'lobby' || room.online.length < MIN_PLAYERS) return false;
+  const table = tableFor(room, content);
   room.phase = 'game';
-  room.game = flow.startCup(room.cup, now, speed);
+  room.game = flow.startCup(content.settings.cups[room.options.cup], room.options.teams, room.options.mix, table, now, speed);
+  room.used = table.used;
   return true;
 }
 
-export function play(room: RoomState, me: string, message: PlayMessage, now: number, speed: number): boolean {
-  return atTable(room, (cup, table) => flow.play(cup, table, me, me === room.hostId, message, now, speed)) ?? false;
+export function play(room: RoomState, content: Content, me: string, message: PlayMessage, now: number, speed: number): boolean {
+  return atTable(room, content, (cup, table) => flow.play(cup, table, room.options.mix, me, me === room.hostId, message, now, speed)) ?? false;
 }
 
-export function gameView(room: RoomState, me: string): GameView | null {
-  return atTable(room, (cup, table) => flow.view(cup, table, me));
+export function gameView(room: RoomState, content: Content, me: string): GameView | null {
+  return atTable(room, content, (cup, table) => flow.view(cup, table, me));
+}
+
+/** What a big screen always shows: the scores, and who is being hit. */
+export function scoreboard(room: RoomState): { rows: Row[]; hits: { from: string; to: string; gif: string; until: number }[] } {
+  const { game } = room;
+  if (!game) return { rows: [], hits: [] };
+  return {
+    rows: standings(game, room.players.filter((p) => !p.watching).map((p) => p.id)),
+    hits: Object.entries(game.hits).map(([to, hit]) => ({ to, ...hit })),
+  };
+}
+
+const gifExists = (room: RoomState, content: Content, id: string) =>
+  (STICKERS as readonly string[]).includes(id) || room.gifs.some((g) => g.id === id) || content.gifs.some((g) => g.id === id);
+
+/** Adds a chat message. Returns it, or null if it isn't allowed. */
+export function say(room: RoomState, content: Content, me: string, text: string, gif: string | null): ChatLine | null {
+  const player = room.players.find((p) => p.id === me);
+  const clean = tidy(text, LIMITS.line);
+  if (!player || player.muted || (!clean && !gif) || (gif && !gifExists(room, content, gif))) return null;
+  const line = { n: room.nextLine++, from: me, text: clean, gif };
+  room.chat.push(line);
+  if (room.chat.length > CHAT_KEPT) room.chat.shift();
+  // Reveals quote what guilty players said at the time.
+  if (room.game && clean) room.game.said[me] = clean;
+  return line;
+}
+
+export function attack(room: RoomState, content: Content, me: string, to: string, gif: string, now: number): boolean {
+  if (room.players.find((p) => p.id === me)?.muted || !gifExists(room, content, gif)) return false;
+  return atTable(room, content, (cup, table) => fight.attack(cup, table, me, to, gif, now)) ?? false;
+}
+
+export function shield(room: RoomState, content: Content, me: string, bounce: boolean, now: number): boolean {
+  return atTable(room, content, (cup, table) => fight.shield(cup, table, me, bounce, now)) ?? false;
+}
+
+export function addGif(room: RoomState, gif: RoomGif): boolean {
+  if (room.gifs.length >= MAX_GIFS_PER_ROOM) return false;
+  room.gifs.push(gif);
+  return true;
+}
+
+/** Takes an uploaded GIF out of the room, the chat and anyone's screen. */
+export function removeGif(room: RoomState, id: string): boolean {
+  const at = room.gifs.findIndex((g) => g.id === id);
+  if (at < 0) return false;
+  room.gifs.splice(at, 1);
+  room.chat = room.chat.filter((line) => line.gif !== id);
+  if (room.game) for (const [to, hit] of Object.entries(room.game.hits)) if (hit.gif === id) delete room.game.hits[to];
+  return true;
 }
 
 export function backToLobby(room: RoomState): void {
@@ -170,6 +261,7 @@ export function backToLobby(room: RoomState): void {
  */
 export function settle(
   room: RoomState,
+  content: Content,
   online: ReadonlySet<string>,
   now: number,
   timing: Timing,
@@ -195,33 +287,44 @@ export function settle(
   // With nobody here the cup stands still, so a room that all dropped at once picks up where it was.
   const playing = present.length > 0;
   if (playing) {
-    seatNewcomers(room);
-    atTable(room, (cup, table) => {
+    seatNewcomers(room, content);
+    atTable(room, content, (cup, table) => {
       // Someone leaving can complete a moment, and so can time running out.
-      if (now >= flow.deadline(cup, timing.speed) || flow.everyoneDone(cup, table)) flow.advance(cup, table, now, timing.speed);
+      if (now >= flow.deadline(cup, table, timing.speed) || flow.everyoneDone(cup, table)) {
+        flow.advance(cup, table, room.options.mix, now, timing.speed);
+      }
     });
-    seatNewcomers(room);
+    seatNewcomers(room, content);
   }
 
   const expiresAt = room.createdAt + MAX_ROOM_AGE_MS;
   const emptyAt = room.emptySince === null ? Infinity : room.emptySince + timing.emptyRoomMs;
   if (now >= expiresAt || now >= emptyAt) return { close: true, checkAt: now };
   const hostAt = present.length > 0 && room.hostAwaySince !== null ? room.hostAwaySince + timing.hostGraceMs : Infinity;
-  const gameAt = room.game && playing ? flow.deadline(room.game, timing.speed) : Infinity;
+  const gameAt = (playing && atTable(room, content, (cup, table) => flow.deadline(cup, table, timing.speed))) || Infinity;
   return { close: false, checkAt: Math.min(expiresAt, emptyAt, hostAt, gameAt) };
 }
 
 /** What phones may see. Tokens never leave the server except to their owner. */
-export function view(room: RoomState): RoomView {
+export function view(room: RoomState, content: Content): RoomView {
   const online = new Set(room.online);
+  const theme = content.themes.find((t) => t.id === room.options.theme) ?? content.themes[0]!;
   return {
     code: room.code,
     phase: room.phase,
-    cup: room.cup,
+    options: { ...room.options, theme: theme.id },
+    menu: menuOf(content),
+    uploadTo: `/api/gifs/${room.roomId}`,
+    uploadKb: content.settings.attacks.uploadKb,
+    gifs: [
+      ...content.gifs.filter((g) => !g.theme || g.theme === theme.id).map((g) => ({ id: g.id, name: g.name, url: `/api/gifs/${g.id}`, by: null })),
+      ...room.gifs,
+    ],
     locked: room.locked,
     hostId: room.hostId,
     players: room.players.map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, watching: p.watching, online: online.has(p.id),
+      team: room.game?.teams?.[p.id] ?? null, muted: p.muted,
     })),
   };
 }
