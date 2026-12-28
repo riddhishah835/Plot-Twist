@@ -86,7 +86,7 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .switch[aria-checked='true'] i::after { translate: 26px 0; }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; text-align: center; position: sticky; bottom: 0; background: var(--teal); padding: 10px 0 calc(6px + env(safe-area-inset-bottom)); margin-bottom: calc(-20px - env(safe-area-inset-bottom)); }
 
-.sheet { border: 0; padding: 0; color: var(--ink); background: var(--mint); width: 100%; max-width: 460px; margin: auto auto 0; border-radius: 26px 26px 0 0; max-height: 92dvh; overscroll-behavior: contain; }
+.sheet { text-align: left; border: 0; padding: 0; color: var(--ink); background: var(--mint); width: 100%; max-width: 460px; margin: auto auto 0; border-radius: 26px 26px 0 0; max-height: 92dvh; overscroll-behavior: contain; }
 .sheet > div { padding: 22px 24px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 .sheet h2 { font: 400 28px/1.1 var(--display); overflow-wrap: anywhere; }
 .sheet .stick { background: var(--mint); text-align: center; }
@@ -221,8 +221,8 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .tool { min-height: 44px; padding: 0 10px; border-radius: 12px; background: #fff; font-weight: 700; }
 .tool[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .story li { display: flex; align-items: flex-start; gap: 10px; }
-/* A violet face would vanish on the violet screen. */
-.story li > svg:first-child:not(.paper-sheet) { background: #fff; border-radius: 38%; padding: 2px; }
+/* A face would vanish on a background of its own colour. */
+.fakes .real > svg, .story li > svg:first-child:not(.paper-sheet) { background: #fff; border-radius: 38%; padding: 2px; }
 .story .paper-sheet { flex: 1; min-width: 0; max-width: 200px; }
 .story .paper { width: auto; }
 .argument { display: flex; flex-direction: column; gap: 10px; }
