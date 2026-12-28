@@ -221,6 +221,8 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .tool { min-height: 44px; padding: 0 10px; border-radius: 12px; background: #fff; font-weight: 700; }
 .tool[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .story li { display: flex; align-items: flex-start; gap: 10px; }
+/* A violet face would vanish on the violet screen. */
+.story li > svg:first-child:not(.paper-sheet) { background: #fff; border-radius: 38%; padding: 2px; }
 .story .paper-sheet { flex: 1; min-width: 0; max-width: 200px; }
 .story .paper { width: auto; }
 .argument { display: flex; flex-direction: column; gap: 10px; }
