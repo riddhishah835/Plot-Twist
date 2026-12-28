@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { contentProblems, menuOf, sameShape, type Content, type Menu } from '@plot-twist/shared';
+import { contentProblems, menuOf, sameShape, type Content, type Menu, type StudioView } from '@plot-twist/shared';
 import { DEFAULTS, upToDate } from './defaults.ts';
 import type { Env } from './index.ts';
 import { Limiter } from './limiter.ts';
@@ -13,15 +13,6 @@ interface Version {
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const VERSIONS_KEPT = 30;
 const MAX_GIFS = 200;
-
-export interface StudioView {
-  draft: Content;
-  problems: string[];
-  /** Whether the draft differs from what players get. */
-  changed: boolean;
-  live: number;
-  versions: { version: number; at: number }[];
-}
 
 /** Holds the game's content: the live version, older ones and the admin's unpublished draft. */
 export class Studio extends DurableObject<Env> {

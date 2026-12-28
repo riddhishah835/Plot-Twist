@@ -1,6 +1,7 @@
 import { cleanName, MAX_NAME_LENGTH, parseRoomCode } from '@plot-twist/shared';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { memory } from '../memory.ts';
+import { inApp, newerApp } from '../site.ts';
 import { Scanner } from './Scanner.tsx';
 
 interface Props {
@@ -19,6 +20,8 @@ interface Props {
 export function Home({ code, busy, stuck, notice, onCode, onNotice, onJoin, onHost, onCancel }: Props) {
   const [name, setName] = useState(memory.name);
   const [scanning, setScanning] = useState(false);
+  const [app, setApp] = useState<string | null>(null);
+  useEffect(() => { newerApp().then(setApp, () => {}); }, []);
 
   function readyName(): string | null {
     const ready = cleanName(name);
@@ -57,6 +60,7 @@ export function Home({ code, busy, stuck, notice, onCode, onNotice, onJoin, onHo
           : <button className="button main">Join room</button>}
         <button type="button" className="button sunny" disabled={busy} onClick={() => setScanning(true)}>Scan a QR code</button>
         <button type="button" className="link" disabled={busy} onClick={() => readyName() && onHost()}>Host a new room</button>
+        {app && <a className="link center" href={app} target="_blank" rel="noreferrer">{inApp ? 'Update available. Get it' : 'Get the Android app'}</a>}
       </form>
       {scanning && (
         <Scanner

@@ -23,7 +23,7 @@ export function Final({ stage }: { stage: StageAt<'final'> }) {
       </ul>
       <TwistStrips twists={game.twists} />
       <div className="act">
-        {!game.youAreIn && <p>You’re on the jury.</p>}
+        {!game.youAreIn && stage.me && <p>You’re on the jury.</p>}
         <SkipButton stage={stage}>Play Worst Alibi</SkipButton>
       </div>
     </>
@@ -77,7 +77,7 @@ export function PickQuestion({ stage }: { stage: StageAt<'question'> }) {
   return (
     <>
       <Head stage={stage} title={game.tieBreak ? 'It’s a tie!' : 'Trick question'} note={game.tieBreak ? 'One more question' : 'The final'} />
-      <p>{game.canVote ? 'Pick the one that will hurt.' : 'The jury is choosing what to ask you.'}</p>
+      <p>{game.canVote ? 'Pick the one that will hurt.' : `The jury is choosing what to ask${stage.me ? ' you' : ''}.`}</p>
       <ul className="twists">
         {game.options.map((option, i) => (
           <li key={option}><button type="button" className="twist" aria-pressed={game.mine === i} disabled={!game.canVote} onClick={() => stage.play({ t: 'vote', choice: String(i) })}><b className="plain">{option}</b></button></li>

@@ -32,3 +32,17 @@ export async function createRoom(options: Partial<CupOptions>, session?: string)
     return { problem: 'offline' };
   }
 }
+
+/** The version of the Android app this is, or undefined in a browser. */
+const APP_VERSION = import.meta.env.VITE_APP_VERSION as string | undefined;
+export const inApp = APP_VERSION !== undefined;
+
+/** Where to get the Android app, if this phone could use it and doesn't have the newest one. */
+export async function newerApp(): Promise<string | null> {
+  if (!inApp && !/Android/.test(navigator.userAgent)) return null;
+  const response = await fetch('https://api.github.com/repos/riddhishah835/Plot-Twist/releases/latest');
+  if (!response.ok) return null;
+  const release = (await response.json()) as { tag_name: string; assets: { name: string; browser_download_url: string }[] };
+  if (release.tag_name === APP_VERSION) return null;
+  return release.assets.find((a) => a.name.endsWith('.apk'))?.browser_download_url ?? null;
+}

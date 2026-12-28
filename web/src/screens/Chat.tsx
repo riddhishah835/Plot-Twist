@@ -27,7 +27,7 @@ function ChatSheet({ onClose, ...props }: RoomProps & { onClose(): void }) {
   const [text, setText] = useState('');
   const [gifs, setGifs] = useState(false);
   const end = useRef<HTMLLIElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [chat, gifs]);
+  useEffect(() => { void end.current?.scrollIntoView({ block: 'nearest' }); }, [chat, gifs]);
   const muted = room.players.find((p) => p.id === me)?.muted;
   return (
     <Sheet title="Trash talk" done="Close" onClose={onClose}>

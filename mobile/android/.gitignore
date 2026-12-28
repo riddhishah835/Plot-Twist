@@ -1,0 +1,8 @@
+# Made by Gradle
+.gradle/
+build/
+local.properties
+# Made by `npx cap sync`
+capacitor-cordova-android-plugins/
+app/src/main/assets/
+app/src/main/res/xml/config.xml

@@ -1,19 +1,3 @@
-import type { Content } from '@plot-twist/shared';
-
-export interface StudioView {
-  draft: Content;
-  problems: string[];
-  changed: boolean;
-  live: number;
-  versions: { version: number; at: number }[];
-}
-export interface Usage {
-  requests: number;
-  limit: number;
-  share: number;
-  rooms: number;
-}
-
 /** Kept only until the tab closes. */
 const KEY = 'admin-session';
 export const session = {

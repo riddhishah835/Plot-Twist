@@ -1,6 +1,6 @@
-import type { Settings } from '@plot-twist/shared';
+import type { Settings, StudioView, Usage } from '@plot-twist/shared';
 import { useEffect, useState } from 'react';
-import { ask, type StudioView, type Usage } from './api.ts';
+import { ask } from './api.ts';
 import { NumberField } from './fields.tsx';
 import type { EditorProps } from './Themes.tsx';
 

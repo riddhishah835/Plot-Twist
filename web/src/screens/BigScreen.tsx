@@ -61,7 +61,7 @@ export default function BigScreen({ code: rawCode }: { code: string }) {
           </ol>
         )}
         {game && <TwistStrips twists={game.twists} />}
-        <div className="tv-join"><QrCode text={roomLink(room.code)} size={stage ? 90 : 260} /><p>{stage ? 'Join late with code' : 'Join with code'}<strong className="code">{room.code}</strong></p></div>
+        <div className={stage ? 'tv-join' : 'tv-join tv-guests'}><QrCode text={roomLink(room.code)} size={stage ? 90 : 260} /><p>{stage ? 'Join late with code' : 'Join with code'}<strong className="code">{room.code}</strong></p></div>
       </aside>
       <ul className="tv-hits">{view.hits.map((h) => <HitCard key={`${h.to} ${h.until}`} hit={h} room={room} now={now} />)}</ul>
     </main>

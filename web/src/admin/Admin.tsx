@@ -1,8 +1,8 @@
-import type { Content } from '@plot-twist/shared';
+import type { Content, StudioView } from '@plot-twist/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { memory } from '../memory.ts';
 import { createRoom } from '../site.ts';
-import { ApiError, ask, session, type StudioView } from './api.ts';
+import { ApiError, ask, session } from './api.ts';
 import { Gifs } from './Gifs.tsx';
 import { Rules } from './Rules.tsx';
 import { Themes } from './Themes.tsx';

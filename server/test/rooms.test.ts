@@ -161,7 +161,8 @@ it('plays a whole cup, with a player dropping out and one joining halfway', asyn
   const hostPlays = host.onGame!;
   host.onGame = (game) => { seen.add(game.at); hostPlays(game); };
   host.send({ t: 'start' });
-  await until(() => host.game?.at === 'argue');
+  // Pretend phones vote so fast that a check on the current moment could miss it.
+  await until(() => seen.has('argue'));
   const dropped = guests.pop()!;
   dropped.socket.terminate();
   const late = await join(code, { name: 'Late' });

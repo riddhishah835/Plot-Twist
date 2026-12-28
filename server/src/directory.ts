@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { ROOM_WORDS } from '@plot-twist/shared';
+import { ROOM_WORDS, type Usage } from '@plot-twist/shared';
 import type { Env } from './index.ts';
 import { Limiter } from './limiter.ts';
 
@@ -50,7 +50,7 @@ export class Directory extends DurableObject<Env> {
     this.ctx.storage.kv.put('usage', { day, requests: before + requests });
   }
 
-  usage(): { requests: number; limit: number; share: number; rooms: number } {
+  usage(): Usage {
     const { requests } = this.#today();
     const rooms = this.ctx.storage.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM codes').one().n;
     return { requests: Math.round(requests), limit: FREE_REQUESTS, share: requests / FREE_REQUESTS, rooms };

@@ -108,6 +108,24 @@ export const menuOf = ({ settings, themes }: Content): Menu => ({
   themes: themes.map(({ id, name, colour }) => ({ id, name, colour })),
 });
 
+/** What the admin panel is shown. */
+export interface StudioView {
+  draft: Content;
+  problems: string[];
+  /** Whether the draft differs from what players get. */
+  changed: boolean;
+  live: number;
+  versions: { version: number; at: number }[];
+}
+
+/** How much of the free plan today's games have used. */
+export interface Usage {
+  requests: number;
+  limit: number;
+  share: number;
+  rooms: number;
+}
+
 /** Every moment with a clock, and what the admin panel calls it. */
 export const TIMED = {
   intro: 'Next game is shown',

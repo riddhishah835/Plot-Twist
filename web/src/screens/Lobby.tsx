@@ -105,8 +105,6 @@ export function Lobby(props: RoomProps) {
           })}
         </ul>
       )}
-      <div className="bar"><ChatButton {...props} /><OptionsButton {...props} /></div>
-
       <div className="foot">
         {isHost ? (
           <>
@@ -114,6 +112,7 @@ export function Lobby(props: RoomProps) {
             <button type="button" className="button main" disabled={here < MIN_PLAYERS} onClick={() => send({ t: 'start' })}>Start the cup</button>
           </>
         ) : <p role="status">Waiting for {host?.name ?? 'the host'} to start.</p>}
+        <div className="bar"><ChatButton {...props} /><OptionsButton {...props} /></div>
       </div>
 
       {sheet === 'cup' && (

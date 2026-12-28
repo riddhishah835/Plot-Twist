@@ -30,6 +30,7 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .danger { background: var(--red); color: #fff; }
 .link { min-height: 44px; padding: 0 8px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .link.left { padding: 0; }
+.link.center { display: grid; place-items: center; color: inherit; }
 .notice { font-weight: 700; color: #8a1200; }
 .notice:empty { display: none; }
 .push { margin-top: auto; }
@@ -108,7 +109,7 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .bin { position: absolute; top: -4px; right: -4px; width: 26px; height: 26px; border-radius: 50%; background: var(--red); color: #fff; line-height: 25px; }
 .gif { object-fit: cover; border-radius: 12px; display: block; background: #fff; }
 .gif-off { font: 400 24px/1.1 var(--display); }
-.hit { position: fixed; z-index: 6; top: calc(12vh + env(safe-area-inset-top)); left: 50%; translate: -50%; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; text-align: center; color: #fff; }
+.hit { position: fixed; z-index: 6; bottom: calc(170px + env(safe-area-inset-bottom)); left: 50%; translate: -50%; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; text-align: center; color: #fff; }
 .hit > b, .hit .gif-off { background: var(--red); border-radius: 10px; padding: 4px 14px; font: 400 26px/1.2 var(--display); }
 .hit > div:last-child { display: flex; gap: 8px; }
 .hit button { pointer-events: auto; min-height: 48px; padding: 0 16px; border-radius: 14px; background: var(--ink); font-weight: 700; white-space: nowrap; }
@@ -116,15 +117,19 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 /* The Everything upside down twist. Buttons and typing stay the right way up. */
 .upside :is(.big-question, .paper, .headline, .next-game, .count) { rotate: 180deg; }
 
-.tv { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; padding: 40px; }
+.tv { height: 100dvh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 380px; gap: 40px; padding: 40px; }
 .tv-stage { zoom: 1.45; display: flex; flex-direction: column; max-width: 620px; width: 100%; margin: auto; }
+/* The side panel has these already. */
+.tv-stage :is(.strips, .rows) { display: none; }
 .tv.red, .tv.violet, .tv.night { color: #fff; }
-.tv aside { display: flex; flex-direction: column; gap: 20px; }
-.tv aside .rows { color: var(--ink); max-height: 58dvh; overflow: hidden; }
-.tv-join { margin-top: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tv aside { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+.tv aside .rows { color: var(--ink); min-height: 0; overflow: hidden; }
+.tv-join { margin-top: auto; display: flex; align-items: center; gap: 16px; }
+.tv-join strong { display: block; }
+.tv-guests { flex-direction: column; align-items: flex-start; margin: auto 0; }
 .tv-hits { position: fixed; left: 40px; bottom: 30px; display: flex; gap: 14px; }
 .tv-hits li { background: #fff; color: var(--ink); border-radius: 18px; padding: 10px; text-align: center; }
-@media (max-width: 900px) { .tv { grid-template-columns: minmax(0, 1fr); padding: 24px; } .tv-stage { zoom: 1; } }
+@media (max-width: 900px) { .tv { height: auto; min-height: 100dvh; grid-template: auto / minmax(0, 1fr); padding: 24px; } .tv-stage { zoom: 1; } }
 .sheet::backdrop { background: rgb(36 10 114 / 0.6); }
 
 .game { gap: 16px; padding-inline: 20px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
@@ -138,9 +143,10 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .act p { font-weight: 600; }
 .bar { display: flex; gap: 8px; margin-top: auto; }
 .act ~ .bar, .push ~ .bar { margin-top: 0; }
-.bar-button { flex: 1; min-height: 44px; padding: 0 10px; border-radius: 14px; background: rgb(255 255 255 / 0.9); color: var(--ink); font-weight: 700; font-size: 16px; }
-.bar-button b { margin-left: 7px; }
+.bar-button { flex: 1; min-height: 44px; padding: 0 6px; white-space: nowrap; border-radius: 14px; background: rgb(255 255 255 / 0.9); color: var(--ink); font-weight: 700; font-size: 16px; }
+.bar-button b { margin-left: 6px; }
 .bar-button.attack { background: #754ed9; color: #fff; }
+.violet .bar-button.attack { background: var(--ink); }
 .unread { background: var(--red); color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 14px; }
 /* Long lists scroll under the button, so voting is always one tap away. */
 .stick { position: sticky; bottom: 0; z-index: 1; background: var(--back); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
@@ -178,7 +184,7 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .ballot { display: grid; gap: 8px; }
 .ballot.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .choice { width: 100%; height: 100%; min-height: 60px; border-radius: 16px; padding: 8px 12px; background: #fff; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; text-align: left; }
-.choice > svg, .choice > .team-face { grid-row: span 2; }
+.choice > svg:has(~ .said) { grid-row: span 2; }
 .choice > .wide, .choice > .statement { grid-column: 1 / -1; }
 .choice.own { background: none; border: 3px dashed var(--ink); padding: 5px 9px; }
 .choice[aria-pressed='true'] { background: var(--teal); }
@@ -215,7 +221,7 @@ html:has(.game.night, .tv.night) { --back: #174bc2; }
 .tool { min-height: 44px; padding: 0 10px; border-radius: 12px; background: #fff; font-weight: 700; }
 .tool[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .story li { display: flex; align-items: flex-start; gap: 10px; }
-.story .paper-sheet { flex: 1; min-width: 0; max-width: 270px; }
+.story .paper-sheet { flex: 1; min-width: 0; max-width: 200px; }
 .story .paper { width: auto; }
 .argument { display: flex; flex-direction: column; gap: 10px; }
 .tape { background: var(--ink); color: #fff; border-radius: 8px; padding: 12px 16px; rotate: -1deg; }

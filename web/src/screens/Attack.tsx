@@ -32,7 +32,7 @@ export function AttackButton(props: Props) {
   return (
     <>
       <button type="button" className="bar-button attack" disabled={ammo === 0 || waiting} onClick={() => setOpen(true)}>
-        {waiting ? 'Reloading' : 'Attack'}<b>{ammo}</b>
+        {waiting ? 'Wait' : 'Attack'}<b>{ammo}</b>
       </button>
       {open && <AttackSheet {...props} onClose={() => setOpen(false)} />}
     </>

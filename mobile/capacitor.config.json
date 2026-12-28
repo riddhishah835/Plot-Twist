@@ -1,0 +1,6 @@
+{
+  "appId": "app.plottwist.party",
+  "appName": "Plot Twist",
+  "webDir": "../web/dist",
+  "backgroundColor": "#1FD1C1"
+}

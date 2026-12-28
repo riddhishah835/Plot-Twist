@@ -11,7 +11,7 @@ export function Intro({ stage }: { stage: StageAt<'intro'> }) {
       <div><p>Game {stage.game.number} of {stage.game.size}</p><h1 className="huge">And it’s…</h1></div>
       <div className="next-game slap tilt"><h2>{stage.game.title}</h2><p>{stage.game.line}</p></div>
       {team !== null && <p>You’re on <b>team {TEAMS[team]}</b>. Everything you win is shared.</p>}
-      {stage.game.played.length > 0 && <p>Played so far: {stage.game.played.map((id) => PARTY_GAMES[id].title).join(', ')}.</p>}
+      {stage.game.played.length > 0 && <p>Played so far: {stage.game.played.map((id) => PARTY_GAMES[id].title).join(', ')}</p>}
       <div key={seconds} className="count slap" role="timer">{seconds || ''}</div>
       <TwistStrips twists={stage.game.twists} />
     </>

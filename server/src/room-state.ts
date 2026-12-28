@@ -63,7 +63,7 @@ export interface RoomState {
   nextLine: number;
 }
 
-export interface Timing {
+interface Timing {
   hostGraceMs: number;
   emptyRoomMs: number;
   /** 1 is normal. Tests run faster. */
@@ -73,7 +73,7 @@ export interface Timing {
 const CHAT_KEPT = 60;
 
 /** No party lasts this long. Stops forgotten rooms holding a code forever. */
-export const MAX_ROOM_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_ROOM_AGE_MS = 24 * 60 * 60 * 1000;
 
 export function createRoom(code: string, roomId: string, hostToken: string, options: Partial<CupOptions>, now: number): RoomState {
   return {
@@ -97,7 +97,7 @@ export function createRoom(code: string, roomId: string, hostToken: string, opti
   };
 }
 
-export type JoinResult =
+type JoinResult =
   | { ok: true; player: Player }
   | { ok: false; reason: JoinProblem | 'removed' };
 
